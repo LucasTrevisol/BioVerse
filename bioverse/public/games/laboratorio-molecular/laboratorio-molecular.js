@@ -18,15 +18,36 @@
   ];
   const tube = col => `<svg viewBox="0 0 48 92" aria-hidden="true"><rect x="8" y="4" width="32" height="84" rx="16" fill="#0ea5e91a" stroke="#7dd3fc" stroke-width="2"/><path d="M10 40h28v34a14 14 0 01-28 0z" fill="${col}" opacity=".85"/><circle cx="20" cy="66" r="3" fill="#fff" opacity=".7"/></svg>`;
   const scene = vb => {
-    const tubes = ["#22d3ee", "#a78bfa", "#34d399", "#f472b6", "#fbbf24"].map((c, i) => { const x = 110 + i * 105; return `<rect x="${x}" y="420" width="56" height="250" rx="28" fill="#0ea5e922" stroke="#7dd3fc" stroke-width="4"/><path d="M${x + 3} ${560 + i * 12}h50v82a25 25 0 01-50 0z" fill="${c}" opacity=".85"/><circle class="bub" cx="${x + 20}" cy="610" r="5" fill="#fff" style="animation-delay:${-i * .6}s"/><circle class="bub b2" cx="${x + 36}" cy="620" r="4" fill="#fff"/>`; }).join("");
-    let grid = ""; for (let i = 0; i < 8; i++) grid += `<line x1="0" x2="1600" y1="${720 + i * 26}" y2="${720 + i * 26}" stroke="#22d3ee" stroke-opacity=".15"/>`;
-    return BV.svg(vb, `<linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient>`,
-      `<rect width="1600" height="900" fill="url(#lbg)"/><g fill="none" stroke="#22d3ee" stroke-opacity=".25" stroke-width="3"><rect x="60" y="80" width="420" height="260" rx="14"/><rect x="520" y="80" width="360" height="200" rx="14"/></g>
-      <rect x="1000" y="120" width="480" height="420" rx="24" fill="#0891b21a" stroke="#22d3ee" stroke-width="3"/><rect class="scan" x="1000" y="124" width="480" height="6" fill="#22d3ee" opacity=".7"/>
-      ${BV.hex(1240, 300, 70, "#22d3ee", .3, "float")}${BV.hex(1130, 380, 40, "#a78bfa", .4, "float f2")}${BV.hex(1350, 400, 44, "#34d399", .4, "float f3")}${BV.hex(1330, 210, 30, "#f472b6", .4, "float")}
-      <g fill="#22d3ee" opacity=".5"><rect x="1040" y="470" width="260" height="8" rx="4"/><rect x="1040" y="492" width="180" height="8" rx="4"/></g>
-      <g transform="translate(690 300)" fill="#12304f" stroke="#38bdf8" stroke-width="5" stroke-linejoin="round"><rect x="-10" y="330" width="190" height="30" rx="8"/><path d="M40 330V170q0-100 90-100l30 44q-70 0-70 70V330z"/><rect x="100" y="30" width="46" height="170" rx="12" transform="rotate(25 123 115)"/><rect x="20" y="270" width="150" height="14" rx="4"/></g>
-      <rect y="690" width="1600" height="210" fill="#0b1b34"/><rect y="690" width="1600" height="6" fill="#22d3ee" opacity=".8"/>${grid}${tubes}`);
+    /* grade hexagonal discreta ao fundo */
+    let hx = ""; for (let r = 0; r < 6; r++) for (let c = 0; c < 15; c++) hx += `<polygon points="${BV.hexP(c * 104 + (r % 2) * 52 + 20, r * 90 + 40, 60)}" fill="none" stroke="#22d3ee" stroke-opacity="${(.05 + .05 * Math.abs(Math.sin(c + r))).toFixed(2)}" stroke-width="2"/>`;
+    /* dupla hélice de DNA */
+    const wave = ph => { let d = ""; for (let y = 90; y <= 430; y += 10) d += (y === 90 ? "M" : "L") + (250 + 46 * Math.sin(y / 30 + ph)).toFixed(1) + " " + y; return d; };
+    let rungs = ""; for (let y = 100; y <= 420; y += 24) { const a = 250 + 46 * Math.sin(y / 30), b = 250 + 46 * Math.sin(y / 30 + Math.PI); rungs += `<line x1="${a.toFixed(1)}" x2="${b.toFixed(1)}" y1="${y}" y2="${y}" stroke="${y % 48 ? "#a78bfa" : "#f472b6"}" stroke-width="4" stroke-linecap="round" opacity=".8"/>`; }
+    /* molécula no painel holográfico */
+    const ring = BV.hexP(1240, 300, 95).split(" ").map(p => p.split(",").map(Number));
+    const cols = ["#f472b6", "#22d3ee", "#22d3ee", "#22d3ee", "#22d3ee", "#22d3ee"];
+    const bonds = ring.map((p, i) => { const q = ring[(i + 1) % 6], dx = (p[0] - 1240) * .55, dy = (p[1] - 300) * .55; return `<line x1="${p[0]}" y1="${p[1]}" x2="${p[0] + dx}" y2="${p[1] + dy}" stroke="#67e8f9" stroke-opacity=".6" stroke-width="4"/><circle cx="${p[0] + dx}" cy="${p[1] + dy}" r="11" fill="#e0f2fe" opacity=".85"/>`; }).join("");
+    const atoms = ring.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i ? 20 : 24}" fill="${cols[i]}" stroke="#fff" stroke-opacity=".8" stroke-width="3"/>`).join("");
+    const tubes = ["#22d3ee", "#a78bfa", "#34d399", "#f472b6", "#fbbf24"].map((c, i) => { const x = 90 + i * 66; return `<rect x="${x}" y="500" width="44" height="185" rx="22" fill="#38bdf8" fill-opacity=".1" stroke="#7dd3fc" stroke-width="3"/><path d="M${x + 3} ${590 + (i % 3) * 14}h38v73a19 19 0 01-38 0z" fill="${c}" opacity=".9"/><rect x="${x + 9}" y="512" width="5" height="130" rx="2.5" fill="#fff" opacity=".35"/><circle cx="${x + 22}" cy="${630 - i * 6}" r="4" fill="#fff" opacity=".6" class="float f${i % 3 + 1}"/>`; }).join("");
+    return BV.svg(vb, `<linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#020617"/><stop offset=".6" stop-color="#0b2a4a"/><stop offset="1" stop-color="#0c4a6e"/></linearGradient>
+      <radialGradient id="lgl" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#22d3ee" stop-opacity=".35"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+      <linearGradient id="lbn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16345a"/><stop offset="1" stop-color="#071426"/></linearGradient>
+      <linearGradient id="lli" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#0d9488"/></linearGradient>
+      <linearGradient id="llb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#6d28d9"/></linearGradient>
+      <clipPath id="lcr"><circle cx="720" cy="612" r="68"/></clipPath>`,
+      `<rect width="1600" height="900" fill="url(#lbg)"/><circle cx="1240" cy="330" r="560" fill="url(#lgl)"/><g>${hx}</g>
+      <path d="${wave(0)}" fill="none" stroke="#22d3ee" stroke-width="9" stroke-linecap="round"/><path d="${wave(Math.PI)}" fill="none" stroke="#67e8f9" stroke-opacity=".7" stroke-width="9" stroke-linecap="round"/>${rungs}
+      <rect x="1000" y="120" width="480" height="420" rx="28" fill="#0891b2" fill-opacity=".1" stroke="#22d3ee" stroke-width="3"/>
+      <g fill="none" stroke="#67e8f9" stroke-width="6" stroke-linecap="round"><path d="M1000 170v-22a28 28 0 0128-28h22"/><path d="M1480 170v-22a28 28 0 00-28-28h-22"/><path d="M1000 490v22a28 28 0 0028 28h22"/><path d="M1480 490v22a28 28 0 01-28 28h-22"/></g>
+      <rect class="scan" x="1004" y="124" width="472" height="6" rx="3" fill="#22d3ee" opacity=".7"/>
+      <g class="float">${bonds}<polygon points="${BV.hexP(1240, 300, 95)}" fill="#22d3ee" fill-opacity=".1" stroke="#67e8f9" stroke-width="5" stroke-linejoin="round"/>${atoms}</g>
+      <g fill="#22d3ee"><rect x="1050" y="470" width="260" height="9" rx="4.5" opacity=".6"/><rect x="1050" y="492" width="170" height="9" rx="4.5" opacity=".35"/><circle cx="1430" cy="478" r="8" opacity=".8"/></g>
+      ${BV.hex(820, 210, 44, "#22d3ee", .22, "float f2")}${BV.hex(900, 330, 26, "#a78bfa", .4, "float f3")}${BV.hex(560, 250, 34, "#34d399", .3, "float")}${BV.hex(1530, 620, 40, "#f472b6", .3, "float f2")}
+      <rect y="685" width="1600" height="215" fill="url(#lbn)"/><rect y="685" width="1600" height="6" fill="#22d3ee" opacity=".85"/><rect y="691" width="1600" height="30" fill="#22d3ee" opacity=".08"/>
+      ${tubes}
+      <path d="M455 470h50v95l72 120H383l72-120z" fill="#38bdf8" fill-opacity=".1" stroke="#7dd3fc" stroke-width="4" stroke-linejoin="round"/><path d="M423 625H537l40 60H383z" fill="url(#lli)" opacity=".92"/><path d="M462 485v85" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".4"/><circle cx="470" cy="650" r="6" fill="#fff" opacity=".6" class="float"/><circle cx="505" cy="665" r="4" fill="#fff" opacity=".5" class="float f2"/><rect x="448" y="462" width="64" height="14" rx="7" fill="#7dd3fc" opacity=".8"/>
+      <rect x="700" y="470" width="40" height="80" rx="8" fill="#38bdf8" fill-opacity=".1" stroke="#7dd3fc" stroke-width="4"/><circle cx="720" cy="612" r="68" fill="#38bdf8" fill-opacity=".1" stroke="#7dd3fc" stroke-width="4"/><g clip-path="url(#lcr)"><rect x="640" y="625" width="160" height="70" fill="url(#llb)" opacity=".92"/></g><path d="M672 590a50 50 0 0112-26" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".45"/><circle cx="700" cy="660" r="5" fill="#fff" opacity=".6" class="float f3"/>
+      <g transform="translate(860 560)"><rect width="150" height="125" rx="14" fill="#0b1b34" stroke="#38bdf8" stroke-width="3"/><text x="75" y="52" font-size="30" font-weight="800" text-anchor="middle" fill="#22d3ee" font-family="sans-serif">C₆H₁₂O₆</text><rect x="25" y="72" width="100" height="8" rx="4" fill="#22d3ee" opacity=".5"/><rect x="25" y="92" width="64" height="8" rx="4" fill="#22d3ee" opacity=".3"/></g>`);
   };
 
   function demo(el, a) {

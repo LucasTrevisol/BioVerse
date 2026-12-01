@@ -38,7 +38,7 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0}h2{margin:0 0 8px
 <div class="stats"><div class="stat"><small>Recorde</small><b id="mbest">0</b></div><div class="stat"><small>Partidas</small><b id="mgames">0</b></div></div>
 <button class="btn" id="solo">Jogar sozinho</button><button class="btn alt" id="mp">Multiplayer</button></div></section>
 
-<section id="lobby" class="screen"><div class="card"><h2>Multiplayer</h2>
+<section id="lobby" class="screen"><div class="card"><h2>Multiplayer · 2 a 20 jogadores</h2>
 <p id="srv"></p>
 <div class="row"><input class="inp" id="nm" maxlength="14" placeholder="Seu nome" aria-label="Seu nome"></div>
 <div id="lobA"><button class="btn" id="create">Criar sala</button>
@@ -51,6 +51,7 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0}h2{margin:0 0 8px
 <div class="hud"><span id="qn"></span><span>Pontos: <b id="sc">0</b></span><span id="tm">⏱ 6:00</span></div>
 <div class="bar"><i id="pb"></i></div>
 <div class="card" style="margin-top:0"><p id="qt"></p><div id="opts"></div>
+<p id="fz" hidden><button class="btn alt" id="force">Encerrar rodada</button> <small class="note">Revela a resposta mesmo que alguém ainda não tenha respondido.</small></p>
 <div id="rev" hidden><p id="fb"></p><p id="ex"></p><ul class="rank" id="sb"></ul><p id="cd"></p>
 <button class="btn" id="next" disabled>Próxima pergunta</button></div></div></section>
 
@@ -68,9 +69,9 @@ h1{font-size:clamp(28px,6vw,42px);line-height:1.1;margin:8px 0}h2{margin:0 0 8px
    2) toda outra mensagem JSON ({t,room,id,...}) é repassada, sem alterar, a todos os outros sockets da mesma sala.
  O anfitrião (quem cria a sala) controla a partida; os demais seguem as mensagens dele.
  O padrão abaixo já aponta para o /ws do mesmo servidor (server.js).
- Mensagens: join, roster, start, ans, rev, next, end, leave. */
+ Mensagens: join, full, roster, start, ans, rev, next, end, leave. */
 const WS_URL=/^https?:$/.test(location.protocol)?(location.protocol==="https:"?"wss://":"ws://")+location.host+"/ws":"";
-const $=s=>document.querySelector(s),LS='dcbq.v1',TOTAL=15,TIME=360,REV=12;
+const $=s=>document.querySelector(s),LS='dcbq.v1',TOTAL=15,TIME=360,REV=12,MINP=2,MAXP=20;
 /* [pergunta, CERTA, errada, errada, errada, explicação] */
 const Q=[
 ["Qual processo transforma o N₂ do ar em amônia, feito por bactérias como as que vivem nas raízes de leguminosas?","Fixação biológica do nitrogênio","Nitrificação","Desnitrificação","Fotossíntese","Bactérias fixadoras (como Rhizobium) convertem o N₂ em amônia. A nitrificação transforma amônia em nitrito e nitrato, e a desnitrificação devolve N₂ à atmosfera."],
@@ -130,7 +131,7 @@ function render(){
  $("#qn").textContent="Pergunta "+(G.i+1)+"/"+TOTAL;$("#qt").textContent=q[0];
  $("#opts").innerHTML=G.o.map((t,k)=>`<button class="opt" data-k="${k}"><b>${"ABCD"[k]}</b><span>${esc(t)}</span><small></small></button>`).join("");
  $("#opts").querySelectorAll(".opt").forEach(b=>b.onclick=()=>answer(+b.dataset.k));
- $("#rev").hidden=true;hud();
+ $("#rev").hidden=true;$("#fz").hidden=!(mp&&Net.host);hud();
 }
 function hud(){
  $("#sc").textContent=P[Net.me].s;
@@ -159,12 +160,12 @@ function reveal(a){
  $("#fb").textContent=mine===G.c?"✅ Você acertou! +10 pontos":mine==null?"⏱ Sem resposta. 0 pontos":"❌ Você errou. 0 pontos. Resposta certa: "+"ABCD"[G.c];
  $("#fb").style.color=mine===G.c?"var(--ok)":"var(--no)";
  $("#ex").textContent=Q[G.m[G.i][0]][5];
- $("#sb").hidden=!mp;if(mp)$("#sb").innerHTML=ranking();
+ $("#sb").hidden=!mp;if(mp)$("#sb").innerHTML=ranking(5);
  const n=$("#next");n.disabled=true;n.hidden=mp&&!Net.host;
  n.textContent=G.i+1>=TOTAL?"Ver resultado":"Próxima pergunta";
- $("#rev").hidden=false;hud();$("#rev").scrollIntoView({behavior:"smooth",block:"nearest"});
+ $("#fz").hidden=true;$("#rev").hidden=false;hud();$("#rev").scrollIntoView({behavior:"smooth",block:"nearest"});
 }
-const ranking=()=>Object.entries(P).sort((a,b)=>b[1].s-a[1].s).map(([id,p])=>`<li class="${id===Net.me?"me":""}"><span>${esc(p.n)}</span><b>${p.s} pts</b></li>`).join("");
+const ranking=lim=>{const e=Object.entries(P).sort((a,b)=>b[1].s-a[1].s);let v=e;if(lim&&e.length>lim){v=e.slice(0,lim);if(!v.some(x=>x[0]===Net.me))v.push(e.find(x=>x[0]===Net.me))}return v.map(([id,p])=>`<li class="${id===Net.me?"me":""}"><span>${e.findIndex(x=>x[0]===id)+1}º ${esc(p.n)}</span><b>${p.s} pts</b></li>`).join("")};
 function nextQ(){
  if(!G||G.over||G.ph!=="rev")return;
  if(G.i+1>=TOTAL)return finish();
@@ -196,8 +197,9 @@ setInterval(()=>{
 
 /* ===== Menu, lobby e mensagens ===== */
 function onMsg(m){
- if(m.t==="join"&&Net.host&&!(G&&!G.over)){P[m.id]={n:m.n,s:0,a:null};Net.send({t:"roster",p:Object.entries(P).map(([i,p])=>[i,p.n])})}
- else if(m.t==="roster"&&!Net.host){const o=P;P={};m.p.forEach(([i,n])=>P[i]={n,s:(o[i]||{}).s||0,a:null});if(P[Net.me]){joined=true;$("#lobA").hidden=true;$("#lobB").hidden=false;$("#rc").textContent=Net.room}drawLobby()}
+ if(m.t==="join"&&Net.host&&!(G&&!G.over)){if(!P[m.id]&&Object.keys(P).length>=MAXP)return Net.send({t:"full",to:m.id});P[m.id]={n:m.n,s:0,a:null};Net.send({t:"roster",p:Object.entries(P).map(([i,p])=>[i,p.n])});drawLobby()}
+ else if(m.t==="roster"&&!Net.host){const o=P;P={};m.p.forEach(([i,n])=>P[i]={n,s:(o[i]||{}).s||0,a:null});if(P[Net.me]){joined=true;clearTimeout(jt);$("#lobA").hidden=true;$("#lobB").hidden=false;$("#rc").textContent=Net.room}drawLobby()}
+ else if(m.t==="full"&&m.to===Net.me){clearTimeout(jt);alert("Sala cheia (máximo de "+MAXP+" jogadores).");lobbyReset()}
  else if(m.t==="start"&&!Net.host)begin(m.m,true);
  else if(m.t==="ans"&&Net.host&&G&&m.q===G.i&&P[m.id]){P[m.id].a=m.k;check()}
  else if(m.t==="rev"&&!Net.host&&G&&m.q===G.i)reveal(m.a);
@@ -205,13 +207,13 @@ function onMsg(m){
  else if(m.t==="end")finish();
  else if(m.t==="leave"&&P[m.id]){delete P[m.id];if(Net.host){Net.send({t:"roster",p:Object.entries(P).map(([i,p])=>[i,p.n])});check()}drawLobby()}
 }
-let joined=false;
+let joined=false,jt=0;
 function drawLobby(){
  $("#pl").innerHTML=Object.entries(P).map(([id,p])=>`<li class="${id===Net.me?"me":""}"><span>${esc(p.n)}</span><b>${Net.host&&id===Net.me?"👑 anfitrião":""}</b></li>`).join("");
- const g=$("#go");g.hidden=!Net.host;g.disabled=Object.keys(P).length<2;
- $("#lmsg").textContent=Net.host?(g.disabled?"Aguardando pelo menos mais 1 jogador…":"Tudo pronto! Inicie quando quiser."):"Aguardando o anfitrião iniciar…";
+ const g=$("#go");g.hidden=!Net.host;const n=Object.keys(P).length;g.disabled=n<MINP;
+ $("#lmsg").textContent=n+"/"+MAXP+" jogadores. "+(Net.host?(g.disabled?"Faltam "+(MINP-n)+" para começar (mínimo "+MINP+").":"Tudo pronto! Inicie quando quiser."):"Aguardando o anfitrião iniciar…");
 }
-function lobbyReset(){Net.close();G=null;P={};joined=false;$("#lobA").hidden=false;$("#lobB").hidden=true}
+function lobbyReset(){clearTimeout(jt);Net.close();G=null;P={};joined=false;$("#lobA").hidden=false;$("#lobB").hidden=true}
 $("#solo").onclick=()=>{Net.close();Net.host=false;mp=false;P={[Net.me]:{n:"Você",s:0,a:null}};begin(build(),false)};
 $("#mp").onclick=()=>{lobbyReset();$("#nm").value=st.name;$("#srv").textContent=WS_URL?"Servidor online conectado por "+WS_URL:"Modo de teste: abra esta página em outra aba para entrar na mesma sala. Para jogar em rede, configure WS_URL.";show("lobby")};
 $("#lback").onclick=()=>{lobbyReset();menuStats();show("menu")};
@@ -225,8 +227,9 @@ $("#join").onclick=async()=>{
  st.name=myName();save();Net.host=false;joined=false;
  if(!await Net.open(room,onMsg))return alert("Não foi possível conectar ao servidor.");
  P={[Net.me]:{n:myName(),s:0,a:null}};Net.send({t:"join",n:myName()});
- setTimeout(()=>{if(!joined){alert("Sala não encontrada ou partida já iniciada.");lobbyReset()}},4000);
+ jt=setTimeout(()=>{if(!joined){alert("Sala não encontrada ou partida já iniciada.");lobbyReset()}},4000);
 };
+$("#force").onclick=()=>{if(!G||G.ph!=="ans"||!Net.host)return;const a={};for(const id in P)a[id]=P[id].a;Net.send({t:"rev",q:G.i,a});reveal(a)};
 $("#go").onclick=()=>{const m=build();Net.send({t:"start",m});begin(m,true)};
 $("#next").onclick=()=>{if(mp&&Net.host&&G.ph==="rev")Net.send({t:"next"});nextQ()};
 $("#again").onclick=()=>{if(mp){G=null;for(const id in P)P[id].s=0;drawLobby();$("#lobA").hidden=true;$("#lobB").hidden=false;show("lobby")}else $("#solo").onclick()};
