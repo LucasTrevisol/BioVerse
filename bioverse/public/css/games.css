@@ -55,3 +55,11 @@
 .flame{animation:fm .25s steps(2) infinite;transform-box:fill-box;transform-origin:top center}@keyframes fm{50%{transform:scaleY(1.4)}}
 .drift{animation:dr 40s linear infinite}@keyframes dr{from{transform:translateX(0)}to{transform:translateX(-200px)}}
 .reduce *,.reduce{animation:none!important;transition:none!important}
+
+/* ===== Títulos dos menus: o h1 global é escuro, então cada menu define sua cor ===== */
+.logo{color:#fff}.sub{color:#e2e8f0}
+.m-desafio-do-conhecimento .sub{color:#c7d2fe}
+.m-supermercado-dos-carboidratos .logo{color:#14532d}
+.m-supermercado-dos-carboidratos .sub{color:#166534;font-weight:600}
+.m-supermercado-dos-carboidratos .mb{background:#fff;color:#14532d;border-color:#16a34a}
+.m-supermercado-dos-carboidratos .mb:hover{color:#052e16}

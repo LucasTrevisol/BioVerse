@@ -22,7 +22,7 @@
 }
 @media(max-width:760px){
  .d-laboratorio-molecular{padding:calc(var(--bar) + 4px) 10px 10px}
- .labd{grid-template-columns:1fr;grid-template-rows:minmax(0,45%) minmax(0,1fr);gap:10px}
+ .labd{grid-template-columns:1fr;grid-template-rows:minmax(0,54%) minmax(0,1fr);gap:10px}
  .labd>.holo{order:-1;padding:12px}
  .labd>div:first-child{display:flex;flex-direction:column;min-height:0}
  .labd>div:first-child>h3{font-size:13px;margin-bottom:6px!important}
@@ -34,4 +34,22 @@
  .menu-ui{padding-top:calc(var(--bar) + 4px);padding-bottom:12px}
  .logo{font-size:26px!important}.sub{margin-top:4px;font-size:12px}.mb{padding:8px 14px}
  .m-laboratorio-molecular .mbtns{flex-direction:row;flex-wrap:wrap;width:auto;justify-content:flex-end}
+}
+
+/* ===== Menus no celular: véu atrás do texto para a arte não atrapalhar a leitura ===== */
+@media(max-width:760px){
+ .menu-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,.6),rgba(2,6,23,.3) 40%,rgba(2,6,23,.65))}
+ .m-supermercado-dos-carboidratos .menu-bg::after{background:linear-gradient(180deg,rgba(236,253,245,.85),rgba(236,253,245,.5) 40%,rgba(236,253,245,.8))}
+ .m-laboratorio-molecular .menu-bg::after{background:linear-gradient(180deg,rgba(2,6,23,.15),rgba(2,6,23,0) 40%,rgba(2,6,23,.55))}
+ .m-laboratorio-molecular .mb{background:#06182cdd}
+ .mbtns{width:100%}.mb{flex:1 1 auto}
+ .m-laboratorio-molecular .mbtns{width:min(340px,86vw)}
+}
+@media(max-width:760px){
+ .m-desafio-do-conhecimento .menu-bg::after{background:linear-gradient(180deg,rgba(30,27,75,.88),rgba(30,27,75,.7) 45%,rgba(30,27,75,.85))}
+}
+@media(max-width:760px){
+ .bar2{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.bar2 .mb.sm{padding:6px 10px;font-size:12px;flex:1 1 40%}
+ .holo h3{font-size:15px;margin-bottom:4px}.holo td{padding:3px 4px}
+ .tube{width:calc(25% - 6px)}.tube svg{width:26px;height:46px}
 }
